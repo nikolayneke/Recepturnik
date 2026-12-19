@@ -321,6 +321,7 @@ async function loadCommunity(){
 
 function list(){
   const items=R.filter(r=>(cat==="all"||r.c===cat)&&(diet==="all"||r.d===diet)&&(!onlyNew||r.n||r.u)&&(!q||norm(r.t+" "+r.ing.join(" ")).includes(norm(q))));
+  const CO=Object.keys(CAT); items.sort((x,y)=>CO.indexOf(x.c)-CO.indexOf(y.c)||x.t.localeCompare(y.t,"bg"));
   const chips=[["all","Всички"],...Object.entries(CAT).map(([k,v])=>[k,v[1]+" "+v[0]])];
   app.innerHTML=`<header><h1>🍲 Рецептурник</h1><p>Рецепти за деца 1–3 години</p></header>
   <div class="sbox"><input class="search" id="s" placeholder="Търси рецепта…" value="${esc(q)}">
