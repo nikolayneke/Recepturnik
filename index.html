@@ -32,7 +32,9 @@ header p{margin:0 0 14px;color:var(--soft);font-size:14px}
 .empty{text-align:center;color:var(--soft);padding:30px 0}
 .tip{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--soft);margin-top:18px;line-height:1.45}
 /* detail */
-.back{border:none;background:none;font:inherit;font-weight:700;color:var(--acc);font-size:16px;padding:6px 0;cursor:pointer}
+.back{position:sticky;top:10px;z-index:4;display:grid;place-items:center;width:52px;height:52px;padding:0;margin:2px 0 8px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.95);color:var(--ink);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.back svg{width:30px;height:30px}
+.back:active{transform:scale(.94)}
 .hero{display:flex;gap:14px;align-items:center;margin:8px 0 14px}
 .hero .emo{width:64px;height:64px;font-size:36px;border-radius:18px}
 .hero h2{margin:0;font-size:24px;line-height:1.2}
@@ -344,9 +346,10 @@ function list(){
   app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{location.hash="r"+b.dataset.id});
   ["add","addchip"].forEach(id=>{const a=document.getElementById(id); if(a)a.onclick=()=>{location.hash="add"}});
 }
-function goBack(){history.length>1?history.back():(location.hash="")}
+let navs=0; // брой преходи вътре в сайта
+function goBack(){navs>0?history.back():(location.hash="")}
 function detail(r){
-  app.innerHTML=`<button class="back" id="b">← Всички рецепти</button>
+  app.innerHTML=`<button class="back" id="b" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button>
   <div class="hero c-${r.c}"><div class="emo">${CAT[r.c][1]}</div><div><h2>${esc(r.t)}</h2>
   <div class="meta"><span class="pill">${CAT[r.c][0]}</span><span class="pill">${DIET[r.d][0]} ${DIET[r.d][1]}</span><span class="pill">⏱ ${esc(r.time)}</span>${r.n?'<span class="pill" style="background:#dcefe3">✨ Нова</span>':""}${r.u?`<span class="pill" style="background:#e6ecf8">👤 ${r.author?esc(r.author):"Потребител"}</span>`:""}</div></div></div>
   <div class="box"><h3>🛒 Продукти</h3><ul class="ing">${r.ing.map(x=>{const a=subFor(x);return `<li><span>${esc(x)}${a?`<span class="alt">↔ Замяна: ${esc(a)}</span>`:""}</span></li>`}).join("")}</ul><div class="hint">Докосни продукт, за да го отметнеш.</div></div>
@@ -357,7 +360,7 @@ function detail(r){
   window.scrollTo(0,0);
 }
 function addForm(){
-  app.innerHTML=`<button class="back" id="b">← Назад</button>
+  app.innerHTML=`<button class="back" id="b" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button>
   <h2 style="margin:8px 0 12px">Добави рецепта</h2>
   <form id="f" class="box form">
     <label>Име на рецептата *<input name="title" required minlength="2" maxlength="100"></label>
@@ -423,7 +426,7 @@ function route(){
   const m=location.hash.match(/^#r(\d+)$/);
   if(m&&R[+m[1]]){lastScroll=window.scrollY;detail(R[+m[1]])}else{list();window.scrollTo(0,lastScroll)}
 }
-window.addEventListener("hashchange",route);route();loadCommunity();
+window.addEventListener("hashchange",()=>{navs++;route()});route();loadCommunity();
 </script>
 </body>
 </html>
