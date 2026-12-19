@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "recipes": {
+      ".read": "query.orderByChild === 'approved' && query.equalTo === true",
+      ".indexOn": ["approved"],
+      "$id": {
+        ".write": "!data.exists()",
+        ".validate": "newData.hasChildren(['title', 'category', 'prep_time', 'ingredients', 'steps', 'approved', 'created'])",
+        "title":       { ".validate": "newData.isString() && newData.val().trim().length >= 2 && newData.val().length <= 100" },
+        "category":    { ".validate": "newData.val() === 'supa' || newData.val() === 'osn' || newData.val() === 'pech' || newData.val() === 'des'" },
+        "prep_time":   { ".validate": "newData.isString() && newData.val().trim().length >= 1 && newData.val().length <= 40" },
+        "ingredients": { ".validate": "newData.isString() && newData.val().trim().length >= 1 && newData.val().length <= 3000" },
+        "steps":       { ".validate": "newData.isString() && newData.val().trim().length >= 1 && newData.val().length <= 5000" },
+        "author":      { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "approved":    { ".validate": "newData.val() === true" },
+        "created":     { ".validate": "newData.val() === now" },
+        "$other":      { ".validate": false }
+      }
+    }
+  }
+}

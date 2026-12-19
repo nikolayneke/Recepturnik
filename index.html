@@ -165,6 +165,7 @@ const lines=s=>(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
 
 async function loadCommunity(){
   if(!db)return;
+  while(R.length&&R[R.length-1].u)R.pop();
   let data;
   try{
     const res=await fetch(FIREBASE_URL+'/recipes.json?orderBy=%22approved%22&equalTo=true');
@@ -173,7 +174,7 @@ async function loadCommunity(){
   }catch(e){return}
   if(!data.length)return;
   data.forEach(x=>R.push({id:R.length,t:x.title,c:CAT[x.category]?x.category:"osn",n:0,u:1,author:x.author||"",time:x.prep_time||"—",ing:lines(x.ingredients),st:lines(x.steps)}));
-  if(!document.activeElement||document.activeElement.id!=="s")route();
+  if(location.hash!=="#add"&&(!document.activeElement||document.activeElement.id!=="s"))route();
 }
 
 function list(){
@@ -212,7 +213,7 @@ function addForm(){
   <form id="f" class="box form">
     <label>Име на рецептата *<input name="title" required minlength="2" maxlength="100"></label>
     <label>Категория<select name="category">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[1]} ${v[0]}</option>`).join("")}</select></label>
-    <label>Време за приготвяне<input name="prep_time" placeholder="напр. 30 мин" maxlength="40"></label>
+    <label>Време за приготвяне *<input name="prep_time" required placeholder="напр. 30 мин" maxlength="40"></label>
     <label>Продукти * (по един на ред)<textarea name="ingredients" rows="6" required maxlength="3000" placeholder="2 картофа&#10;1 морков&#10;1 с.л. зехтин"></textarea></label>
     <label>Приготвяне * (по една стъпка на ред)<textarea name="steps" rows="7" required maxlength="5000" placeholder="Обели и нарежи зеленчуците.&#10;Вари 20 мин."></textarea></label>
     <label>Твоето име (по желание)<input name="author" maxlength="60"></label>
@@ -220,24 +221,24 @@ function addForm(){
     <button class="btn" type="submit" id="send">Изпрати</button>
     <div id="m" class="hint" style="margin-top:10px"></div>
   </form>
-  <div class="note">Новите рецепти се показват след одобрение. Моля, добавяй само вегетариански рецепти, подходящи за деца 1–3 години.</div>`;
+  <div class="note">Рецептата се публикува веднага. Моля, добавяй само вегетариански рецепти, подходящи за деца 1–3 години.</div>`;
   document.getElementById("b").onclick=goBack;
   document.getElementById("f").onsubmit=async e=>{
     e.preventDefault();
     const f=new FormData(e.target), m=document.getElementById("m"), btn=document.getElementById("send");
     if(f.get("website"))return; // защита от спам ботове
     const rec={title:f.get("title").trim(),category:f.get("category"),ingredients:f.get("ingredients").trim(),
-      steps:f.get("steps").trim(),approved:false,created:{".sv":"timestamp"}};
-    const pt=f.get("prep_time").trim(), au=f.get("author").trim();
-    if(pt)rec.prep_time=pt; if(au)rec.author=au;
-    if(!rec.title||!rec.ingredients||!rec.steps){m.innerHTML='<span class="err">Попълни задължителните полета.</span>';return}
+      steps:f.get("steps").trim(),prep_time:f.get("prep_time").trim(),approved:true,created:{".sv":"timestamp"}};
+    const au=f.get("author").trim(); if(au)rec.author=au;
+    if(!rec.title||!rec.prep_time||!rec.ingredients||!rec.steps){m.innerHTML='<span class="err">Попълни задължителните полета.</span>';return}
     btn.disabled=true;btn.textContent="Изпращане…";
     let ok=false;
     try{const res=await fetch(FIREBASE_URL+"/recipes.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});ok=res.ok}catch(_){}
     if(!ok){btn.disabled=false;btn.textContent="Изпрати";m.innerHTML='<span class="err">Нещо се обърка. Опитай пак по-късно.</span>';return}
     app.innerHTML=`<div class="box" style="margin-top:30px;text-align:center"><div style="font-size:48px">🎉</div><h2>Благодарим!</h2>
-    <p>Рецептата е изпратена и ще се появи след одобрение.</p><button class="btn" id="home">Към рецептите</button></div>`;
+    <p>Рецептата е публикувана и вече е в списъка.</p><button class="btn" id="home">Към рецептите</button></div>`;
     document.getElementById("home").onclick=()=>{location.hash=""};
+    loadCommunity();
   };
   window.scrollTo(0,0);
 }
