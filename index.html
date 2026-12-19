@@ -165,7 +165,7 @@ const db = !!FIREBASE_URL;
 
 const R=D.map((r,i)=>({id:i,t:r[0],c:r[1],d:"veg",n:r[2],u:0,time:r[3],ing:r[4].split("|"),st:r[5].split("|")}));
 let cat="all",q="",onlyNew=false,diet="all";
-const DIET={all:["🍽","Всички"],veg:["🥦","Вегетарианско"],meat:["🍗","Месно"]};
+const DIET={all:["🍽","Всички"],veg:["🥦","Веге"],meat:["🍗","Месно"]};
 const app=document.getElementById("app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>s.toLowerCase();
@@ -227,7 +227,7 @@ function addForm(){
   <form id="f" class="box form">
     <label>Име на рецептата *<input name="title" required minlength="2" maxlength="100"></label>
     <label>Категория<select name="category">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[1]} ${v[0]}</option>`).join("")}</select></label>
-    <label>Вид *<select name="diet" required><option value="">— избери —</option><option value="veg">🥦 Вегетарианско</option><option value="meat">🍗 Месно</option></select></label>
+    <label>Вид *<select name="diet" required><option value="">— избери —</option><option value="veg">🥦 Веге</option><option value="meat">🍗 Месно</option></select></label>
     <label>Време за приготвяне *<input name="prep_time" required placeholder="напр. 30 мин" maxlength="40"></label>
     <label>Продукти * (по един на ред)<textarea name="ingredients" rows="6" required maxlength="3000" placeholder="2 картофа&#10;1 морков&#10;1 с.л. зехтин"></textarea></label>
     <label>Приготвяне * (по една стъпка на ред)<textarea name="steps" rows="7" required maxlength="5000" placeholder="Обели и нарежи зеленчуците.&#10;Вари 20 мин."></textarea></label>
