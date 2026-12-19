@@ -59,6 +59,11 @@ header p{margin:0 0 14px;color:var(--soft);font-size:14px}
 .form input:focus,.form select:focus,.form textarea:focus{border-color:var(--acc)}
 .comm{display:inline-block;background:#e6ecf8;color:#3b5683;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:2px}
 .err{color:#b4442a;font-weight:700}
+.warn{background:#fff3e6;border:1.5px solid #f0b98d;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin:-4px 0 12px}
+.warn a{display:block;color:var(--acc);font-weight:700;margin:4px 0}
+.warn small{display:block;color:var(--soft);margin-top:4px}
+.alt{display:block;color:var(--acc2);font-size:13px;font-weight:700;margin-top:2px}
+.ing li.done .alt{color:#a9b3b1}
 .sbox{position:relative}
 .sbox .search{padding-right:168px}
 .dfbtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:var(--chip);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -343,7 +348,7 @@ function detail(r){
   app.innerHTML=`<button class="back" id="b">← Всички рецепти</button>
   <div class="hero c-${r.c}"><div class="emo">${CAT[r.c][1]}</div><div><h2>${esc(r.t)}</h2>
   <div class="meta"><span class="pill">${CAT[r.c][0]}</span><span class="pill">${DIET[r.d][0]} ${DIET[r.d][1]}</span><span class="pill">⏱ ${esc(r.time)}</span>${r.n?'<span class="pill" style="background:#dcefe3">✨ Нова</span>':""}${r.u?`<span class="pill" style="background:#e6ecf8">👤 ${r.author?esc(r.author):"Потребител"}</span>`:""}</div></div></div>
-  <div class="box"><h3>🛒 Продукти</h3><ul class="ing">${r.ing.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="hint">Докосни продукт, за да го отметнеш.</div></div>
+  <div class="box"><h3>🛒 Продукти</h3><ul class="ing">${r.ing.map(x=>{const a=subFor(x);return `<li><span>${esc(x)}${a?`<span class="alt">↔ Замяна: ${esc(a)}</span>`:""}</span></li>`}).join("")}</ul><div class="hint">Докосни продукт, за да го отметнеш.</div></div>
   <div class="box"><h3>👩‍🍳 Приготвяне</h3><ol class="steps">${r.st.map(x=>`<li><span>${esc(x)}</span></li>`).join("")}</ol></div>
   <div class="note">${r.u?"Рецептата е добавена от потребител.":"Количествата са за около 2–3 детски порции."} Провери температурата преди да сервираш.</div>`;
   document.getElementById("b").onclick=goBack;
@@ -356,6 +361,7 @@ function addForm(){
   <form id="f" class="box form">
     <label>Име на рецептата *<input name="title" required minlength="2" maxlength="100"></label>
     <label>Категория<select name="category">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[1]} ${v[0]}</option>`).join("")}</select></label>
+    <div id="simw"></div>
     <label>Вид *<select name="diet" required><option value="">— избери —</option><option value="veg">🥦 Веге</option><option value="meat">🍗 Месно</option></select></label>
     <label>Време за приготвяне *<input name="prep_time" required placeholder="напр. 30 мин" maxlength="40"></label>
     <label>Продукти * (по един на ред)<textarea name="ingredients" rows="6" required maxlength="3000" placeholder="2 картофа&#10;1 морков&#10;1 с.л. зехтин"></textarea></label>
@@ -367,6 +373,9 @@ function addForm(){
   </form>
   <div class="note">Рецептата се публикува веднага. Моля, добавяй само рецепти, подходящи за деца 1–3 години.</div>`;
   document.getElementById("b").onclick=goBack;
+  const fm=document.getElementById("f"), sw=document.getElementById("simw");
+  const live=()=>{const t=fm.elements["title"].value.trim(); const l=t.length>=3?similar(t,fm.elements["category"].value):[]; sw.innerHTML=l.length?simWarn(l):""};
+  fm.elements["title"].oninput=live; fm.elements["category"].onchange=live;
   document.getElementById("f").onsubmit=async e=>{
     e.preventDefault();
     const f=new FormData(e.target), m=document.getElementById("m"), btn=document.getElementById("send");
@@ -375,6 +384,8 @@ function addForm(){
       steps:f.get("steps").trim(),prep_time:f.get("prep_time").trim(),approved:true,created:{".sv":"timestamp"}};
     const au=f.get("author").trim(); if(au)rec.author=au;
     if(!rec.title||!rec.diet||!rec.prep_time||!rec.ingredients||!rec.steps){m.innerHTML='<span class="err">Попълни задължителните полета.</span>';return}
+    const sim=similar(rec.title,rec.category);
+    if(sim.length){sw.innerHTML=simWarn(sim);m.innerHTML='<span class="err">Рецептата не е добавена: вече има подобна.</span>';sw.scrollIntoView({behavior:"smooth",block:"center"});return}
     btn.disabled=true;btn.textContent="Изпращане…";
     let ok=false;
     try{const res=await fetch(FIREBASE_URL+"/recipes.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});ok=res.ok}catch(_){}
@@ -386,6 +397,25 @@ function addForm(){
   };
   window.scrollTo(0,0);
 }
+const SIM_TH=0.45;
+// ===== ПРОВЕРКА ЗА ПОДОБНИ РЕЦЕПТИ =====
+const STOP=new Set(["със","от","на","за","във","по","без","или","домашни","домашна","домашен","детски","детска","лесна","лесни","бърза","бързи","бебешка","вкусна","вкусни"]);
+const toks=t=>[...new Set(String(t).toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi," ").split(" ").filter(w=>w.length>1&&!STOP.has(w)).map(w=>w.slice(0,5)))];
+function similar(title,cat){
+  const a=toks(title); if(!a.length)return[];
+  const df={}; R.forEach(r=>toks(r.t).forEach(w=>df[w]=(df[w]||0)+1));
+  const wt=w=>Math.log((R.length+1)/((df[w]||0)+1))+0.3;
+  const out=[];
+  R.forEach(r=>{if(cat&&r.c!==cat)return; const b=toks(r.t); const inter=a.filter(w=>b.includes(w)); if(!inter.length)return;
+    const uni=[...new Set([...a,...b])];
+    const s=inter.reduce((x,w)=>x+wt(w),0)/uni.reduce((x,w)=>x+wt(w),0);
+    if(s>=SIM_TH)out.push([s,r])});
+  return out.sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1]);
+}
+function simWarn(list){return `<div class="warn">⚠️ <b>Вече има подобна рецепта:</b>${list.map(r=>`<a href="#r${r.id}">${esc(r.t)}</a>`).join("")}<small>Подобни рецепти не се добавят повторно. Ако твоята е различна, промени името, така че да личи разликата.</small></div>`}
+// ===== ЗАМЕСТИТЕЛИ НА ПРОДУКТИ =====
+const SUBS=[["манголд","спанак"],["коприва","спанак"],["кейл","спанак"],["фенел","може да се пропусне"],["пащърнак","морков или корен целина"],["девисил","магданоз или листа от целина"],["просо","ориз или киноа"],["овесени трици","овесени ядки"],["сироп от фурми","пасирани пресни фурми"],["кокосов сироп","намачкан банан или може да се пропусне"],["кокосова напитка","прясно мляко"],["юфка","дребна паста"]];
+const subFor=x=>{const l=x.toLowerCase(); if(l.includes("или"))return ""; const m=SUBS.find(([k])=>l.includes(k)); return m?m[1]:""};
 let lastScroll=0;
 function route(){
   if(location.hash==="#add"&&db){addForm();return}
